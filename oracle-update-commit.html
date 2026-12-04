@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UPDATE-dən COMMIT-ə</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: sakit, dəqiq dərs lövhəsi — müəllim proyektorda addım-addım göstərir.
+   IDEA: Oracle-ın daxili sxemi bir "metro xəritəsi" kimi; sorğu stansiyadan stansiyaya gedir.
+   PICTURE: Instance + Database sxemi, hər addımda aktiv hissələr yanır və oxlar yolu çəkir.
+   COLOUR and TYPE: tünd yaşıl #00463c struktur, açıq lime aktiv fon, mərcan #ff6f59 aktiv ox; Inter Tight + Inter.
+   LAYOUT: solda böyük sxem, sağda addım paneli; tam ekrana sığır, dar ekranda alt-alta. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f7f5,#0b1a17);--paper:light-dark(#ffffff,#10251f);--ink:light-dark(#10211d,#e8f1ec);
+--mute:light-dark(#5b6d67,#9fb4ac);--line:light-dark(#c9d6d1,#2a4740);--green:light-dark(#00463c,#7fd3b8);
+--deep:#00463c;--lime:light-dark(#e6f5c8,#2c4a1a);--coral:#ff6f59;--coralbg:light-dark(#fff0ec,#3a1f1a);
+--undo:light-dark(#fff4dc,#3a3015);--undoline:light-dark(#d9a530,#c99a2e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:clamp(13px,.86vw,16px)/1.4 Inter,system-ui,sans-serif;overflow-x:clip;display:grid;grid-template-rows:auto 1fr}
+header{background:var(--deep);color:#fff;padding:12px max(2vw,16px);display:flex;gap:24px;align-items:center;flex-wrap:wrap}
+h1{font:700 clamp(20px,1.7vw,32px)/1.05 "Inter Tight",sans-serif;margin:0;text-wrap:balance}
+header p{margin:0;color:#e6f5c8;max-width:80ch;flex:1 1 420px}
+main{display:grid;grid-template-columns:minmax(0,1fr) clamp(320px,26vw,440px);gap:14px;padding:14px max(1.4vw,12px);min-height:0}
+.stage{position:relative;display:grid;grid-template-columns:clamp(150px,12vw,210px) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:12px;min-height:0}
+.col{display:flex;flex-direction:column;gap:10px;min-height:0}
+.box{border:1.5px solid var(--line);background:var(--paper);border-radius:10px;padding:8px 10px;transition:background .3s,border-color .3s,box-shadow .3s}
+.box b{display:block;font:600 1em/1.2 "Inter Tight",sans-serif}
+.box small{color:var(--mute);display:block;font-size:.86em}
+.on{border-color:var(--coral);background:var(--coralbg);box-shadow:0 0 0 3px color-mix(in srgb,var(--coral) 25%,transparent)}
+.zone{border:2px solid var(--green);border-radius:14px;padding:8px 10px 10px;position:relative;background:color-mix(in srgb,var(--paper) 60%,transparent)}
+.zone>h2{font:700 1.05em/1 "Inter Tight",sans-serif;color:var(--green);margin:0 0 8px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.zone>h2 span{font:400 .82em Inter,sans-serif;color:var(--mute)}
+.inst{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:10px}
+.inst>h2{margin:0}
+.sga{border:1.5px dashed var(--green);border-radius:12px;padding:8px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.sga>.g{display:flex;flex-direction:column;gap:8px}
+.grp{border-radius:10px;background:var(--lime);padding:8px;display:flex;flex-direction:column;gap:6px;flex:1}
+.grp>b{font:700 1em "Inter Tight",sans-serif;color:var(--green)}
+.val{font:500 .95em "JetBrains Mono",monospace;margin-top:3px;min-height:1.3em}
+.val.new{color:var(--coral)}
+.ub{background:var(--undo);border-color:var(--undoline)}
+.ub.on{border-color:var(--coral)}
+.procs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.procs .box{text-align:center;padding:6px 4px}
+.db{display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px}
+.df{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.side{grid-row:2}
+.sess .val{font-size:1.25em}
+svg.arr{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.panel{background:var(--paper);border:1.5px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;min-height:0;overflow:auto}
+.dots{display:flex;flex-wrap:wrap;gap:6px}
+.dots button{width:34px;height:34px;border-radius:50%;border:1.5px solid var(--line);background:var(--paper);color:var(--ink);font:600 14px Inter;cursor:pointer}
+.dots button[aria-current=true]{background:var(--deep);color:#fff;border-color:var(--deep)}
+.panel h3{font:700 clamp(18px,1.35vw,26px)/1.1 "Inter Tight",sans-serif;margin:2px 0 0;color:var(--green);text-wrap:balance}
+pre{margin:0;background:var(--deep);color:#e6f5c8;border-radius:8px;padding:8px 10px;font:500 .9em/1.4 "JetBrains Mono",monospace;overflow-x:auto;white-space:pre-wrap}
+.txt p{margin:0 0 6px}
+.note{border-left:4px solid var(--coral);background:var(--coralbg);padding:8px 10px;border-radius:0 8px 8px 0}
+.nav{display:flex;gap:8px;margin-top:auto}
+.nav button{flex:1;min-height:44px;border-radius:10px;border:1.5px solid var(--deep);background:var(--paper);color:var(--green);font:600 15px Inter;cursor:pointer}
+.nav button.pri{background:var(--deep);color:#fff}
+.nav button:disabled{opacity:.4;cursor:default}
+button:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.keep{font-size:.92em;color:var(--mute);border-top:1px solid var(--line);padding-top:8px}
+.keep ul{margin:4px 0 0;padding-left:18px}
+@media (max-width:1050px){body{height:auto;display:block}main{grid-template-columns:1fr}.stage{grid-template-columns:1fr;}.side{grid-row:auto}.sga{grid-template-columns:1fr 1fr}.db{grid-template-columns:1fr}}
+@media (max-width:600px){.sga,.df{grid-template-columns:1fr}.procs{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (prefers-reduced-motion:reduce){.box{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>UPDATE-dən COMMIT-ə: Oracle-ın içində nə baş verir?</h1>
+  <p>"107 rows updated" yazılır, amma başqa pəncərədə köhnə maaş görünür — niyə? Sorğunun yaddaşdan (SGA) diskə qədər yolunu addım-addım izləyək.</p>
+</header>
+<main>
+<section class="stage" id="stage" aria-label="Oracle arxitektura sxemi">
+  <div class="col">
+    <div class="box sess" id="cl1"><b>Session 1 (HR)</b><small>UPDATE edən pəncərə</small><div class="val" id="v-s1"></div></div>
+    <div class="box sess" id="cl2"><b>Session 2 (HR)</b><small>Başqa pəncərə</small><div class="val" id="v-s2"></div></div>
+    <div class="box" id="srv"><b>Server process</b><small>Session 1-in adından bazada işləyir</small></div>
+  </div>
+
+  <div class="zone inst">
+    <h2>INSTANCE <span>— RAM-da işləyən hissə (baza açılanda yaranır)</span></h2>
+    <div class="sga">
+      <div class="g">
+        <div class="grp"><b>Shared Pool</b>
+          <div class="box" id="lib"><b>Library Cache</b><small>SQL mətni və icra planı</small></div>
+          <div class="box" id="dict"><b>Data Dictionary Cache</b><small>Cədvəl, sütun, icazə məlumatı</small></div>
+        </div>
+      </div>
+      <div class="g">
+        <div class="grp"><b>Database Buffer Cache</b>
+          <div class="box" id="bemp"><b>EMPLOYEES bloku</b><small>Cədvəlin yaddaşdakı surəti</small><div class="val" id="v-bemp"></div></div>
+          <div class="box ub" id="bundo"><b>UNDO bloku</b><small>Köhnə dəyər burada saxlanılır</small><div class="val" id="v-bundo"></div></div>
+        </div>
+      </div>
+      <div class="g">
+        <div class="box" id="rlb"><b>Redo Log Buffer</b><small>"Nə dəyişdi" jurnalı</small><div class="val" id="v-rlb"></div></div>
+        <div class="box" id="lp"><b>Large Pool</b><small>RMAN, paralel sorğular</small></div>
+        <div class="box" id="jp"><b>Java Pool</b><small>Bazadakı Java kodu</small></div>
+      </div>
+    </div>
+    <div class="procs">
+      <div class="box" id="pmon"><b>PMON</b><small>Proses nəzarəti</small></div>
+      <div class="box" id="smon"><b>SMON</b><small>Sistem bərpası</small></div>
+      <div class="box" id="dbwr"><b>DBWR</b><small>Blokları diskə yazır</small></div>
+      <div class="box" id="ckpt"><b>CKPT</b><small>Checkpoint siqnalı</small></div>
+      <div class="box" id="lgwr"><b>LGWR</b><small>Redo-nu diskə yazır</small></div>
+    </div>
+  </div>
+
+  <div class="col side">
+    <div class="box"><b>Parameter file</b><small>SPFILE / PFILE — instance ayarları</small></div>
+    <div class="box"><b>Password file</b><small>SYSDBA girişi üçün</small></div>
+  </div>
+
+  <div class="zone side">
+    <h2>DATABASE <span>— diskdəki fayllar</span></h2>
+    <div class="db">
+      <div class="grp"><b>Data Files</b>
+        <div class="df">
+          <div class="box" id="dfsys"><b>SYSTEM</b><small>Data dictionary</small></div>
+          <div class="box" id="dfemp"><b>USERS</b><small>EMPLOYEES cədvəli</small><div class="val" id="v-dfemp"></div></div>
+          <div class="box ub" id="dfundo"><b>UNDO</b><small>Undo tablespace</small><div class="val" id="v-dfundo"></div></div>
+        </div>
+      </div>
+      <div class="box" id="cf"><b>Control Files</b><small>Bazanın "pasportu": fayllar, SCN</small></div>
+      <div class="box" id="rlf"><b>Redo Log Files</b><small>Daimi jurnal</small><div class="val" id="v-rlf"></div></div>
+    </div>
+  </div>
+  <svg class="arr" id="arr" aria-hidden="true"></svg>
+</section>
+
+<aside class="panel" aria-live="polite">
+  <div class="dots" id="dots"></div>
+  <h3 id="st-title"></h3>
+  <pre id="st-sql"></pre>
+  <div class="txt" id="st-text"></div>
+  <div class="nav"><button id="prev">← Əvvəlki</button><button id="next" class="pri">Növbəti →</button></div>
+  <div class="keep"><b>Yadda saxla</b>
+    <ul>
+      <li>COMMIT məlumatı data faylına yox, <b>redo-nu</b> redo log faylına yazdırır.</li>
+      <li>Köhnə dəyər <b>UNDO</b>-dadır: ROLLBACK və başqa session-lar üçün.</li>
+      <li>Large Pool və Java Pool bu prosesdə iştirak etmir.</li>
+    </ul>
+  </div>
+</aside>
+</main>
+<script>
+{
+const S=[
+ {t:'0. Başlanğıc',sql:'SELECT salary FROM employees\nWHERE employee_id = 100;',on:['dfemp','cl1','cl2'],a:[],
+  v:{s1:'24000',s2:'24000',bemp:'',bundo:'',rlb:'',rlf:'',dfemp:'24000',dfundo:''},
+  x:'<p>Hər iki pəncərə eyni maaşı görür: <b>24000</b>. Məlumat diskdə, USERS tablespace-inin data faylındadır.</p>'},
+ {t:'1. Sorğu göndərilir',sql:'UPDATE employees\nSET salary = salary * 1.1\nWHERE employee_id = 100;',on:['cl1','srv'],a:[['cl1','srv']],
+  x:'<p>Session 1 UPDATE yazır. Sorğunu onun <b>server process</b>-i qəbul edir: istifadəçi bazaya birbaşa toxunmur.</p>'},
+ {t:'2. Parse — Shared Pool',on:['srv','lib','dict'],a:[['srv','lib'],['srv','dict']],
+  x:'<p><b>Library Cache:</b> bu sorğu əvvəl icra olunubmu? Bəli → hazır plan (soft parse). Xeyr → yeni plan qurulur (hard parse).</p><p><b>Data Dictionary Cache:</b> EMPLOYEES cədvəli və SALARY sütunu varmı, HR-in icazəsi varmı?</p>'},
+ {t:'3. Blok yaddaşa gətirilir',on:['dfemp','bemp'],a:[['dfemp','bemp']],v:{bemp:'24000'},
+  x:'<p>Sətir <b>Buffer Cache</b>-də axtarılır. Yoxdursa, data faylından blok oxunub yaddaşa gətirilir.</p><p>Oracle dəyişikliyi həmişə <b>yaddaşda</b> edir, birbaşa diskdə yox.</p>'},
+ {t:'4. Köhnə dəyər UNDO-ya',on:['bemp','bundo'],a:[['bemp','bundo']],v:{bundo:'köhnə: 24000'},
+  x:'<p>Dəyişməzdən əvvəl köhnə maaş (<b>24000</b>) UNDO blokuna yazılır. İki məqsəd üçün:</p><p>• ROLLBACK edilsə, geri qaytarmaq;<br>• başqa session-lara köhnə versiyanı göstərmək.</p>'},
+ {t:'5. Redo qeydi yazılır',on:['srv','rlb'],a:[['srv','rlb']],v:{rlb:'dəyişiklik qeydi'},
+  x:'<p>"Nə dəyişdi" qeydi (həm EMPLOYEES, həm UNDO dəyişikliyi) <b>Redo Log Buffer</b>-ə yazılır.</p><p>Bu, qəza olanda bərpa üçün jurnaldır.</p>'},
+ {t:'6. "107 rows updated"',on:['bemp','cl1','cl2','bundo'],a:[['bemp','cl1'],['bundo','cl2']],v:{bemp:'26400 (dirty)',s1:'26400'},
+  x:'<p>Buffer Cache-dəki blok dəyişdi (<b>dirty block</b>). Session 1 yeni dəyəri görür: <b>26400</b>.</p><p>Session 2 COMMIT olunmamış məlumatı görə bilməz: Oracle ona <b>UNDO-dan 24000</b> göstərir. Diskdə də hələ 24000-dir.</p><p class="note"><b>ROLLBACK</b> yazsaq: UNDO-dakı 24000 geri qaytarılar, heç nə dəyişməz.</p>'},
+ {t:'7. COMMIT',sql:'COMMIT;',on:['rlb','lgwr','rlf','cl2'],a:[['rlb','lgwr'],['lgwr','rlf']],v:{rlb:'',rlf:'commit qeydi ✓',s2:'26400'},
+  x:'<p><b>LGWR</b> Redo Log Buffer-i diskdəki <b>Redo Log Files</b>-a yazır. Yazı bitən kimi "Commit complete" gəlir.</p><p>Dəyişiklik artıq daimidir: elektrik kəsilsə belə itmir. Session 2 də 26400 görür.</p><p class="note">Diqqət: data faylında hələ <b>24000</b> ola bilər, amma bu problem deyil.</p>'},
+ {t:'8. Sonra: DBWR diskə yazır',on:['ckpt','dbwr','dfemp','dfundo','bemp','bundo'],a:[['ckpt','dbwr'],['bemp','dbwr'],['dbwr','dfemp'],['dbwr','dfundo']],v:{dfemp:'26400',dfundo:'24000 (müvəqqəti)',bemp:'26400'},
+  x:'<p>Dəyişmiş bloklar öz vaxtında, <b>checkpoint</b> zamanı (CKPT siqnalı ilə) <b>DBWR</b> tərəfindən data fayllarına yazılır.</p><p>Bu, COMMIT-dən asılı deyil: bir az sonra, bəzən hətta COMMIT-dən əvvəl də baş verə bilər. Qəza olsa, itən hissə redo-dan bərpa olunur.</p>'}
+];
+// dəyərləri addımlar boyu yığ
+let acc={};S.forEach(s=>{acc={...acc,...(s.v||{})};s.st={...acc}});
+const $=id=>document.getElementById(id),stage=$('stage'),svg=$('arr');
+let cur=0;
+$('dots').innerHTML=S.map((s,i)=>`<button aria-label="Addım ${i}" data-i="${i}">${i}</button>`).join('');
+function edge(r,dx,dy){const hw=r.width/2+4,hh=r.height/2+4,t=Math.min(dx?hw/Math.abs(dx):1e9,dy?hh/Math.abs(dy):1e9);return[dx*t,dy*t]}
+function arrows(){
+  const b=stage.getBoundingClientRect(),s=S[cur];let h='<defs><marker id="m" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#ff6f59"/></marker></defs>';
+  if(innerWidth>1050)s.a.forEach(([f,t],k)=>{
+    const A=$(f).getBoundingClientRect(),B=$(t).getBoundingClientRect();
+    const ax=A.left+A.width/2-b.left,ay=A.top+A.height/2-b.top,bx=B.left+B.width/2-b.left,by=B.top+B.height/2-b.top;
+    const dx=bx-ax,dy=by-ay,[sx,sy]=edge(A,dx,dy),[ex,ey]=edge(B,-dx,-dy);
+    let x1=ax+sx,y1=ay+sy,x2=bx+ex,y2=by+ey,L=Math.hypot(x2-x1,y2-y1)||1,bend=Math.min(40,L*.12)*(k%2?-1:1);
+    let cx=(x1+x2)/2-(y2-y1)/L*bend,cy=(y1+y2)/2+(x2-x1)/L*bend;
+    if(L<60){// yaxın qutular: sağ tərəfdən qövs
+      x1=A.right-b.left+2;y1=ay;x2=B.right-b.left+6;y2=by;cx=Math.max(x1,x2)+Math.max(50,Math.abs(y2-y1)*.6);cy=(y1+y2)/2;
+    }
+    h+=`<path d="M${x1},${y1} Q${cx},${cy} ${x2},${y2}" fill="none" stroke="#ff6f59" stroke-width="3" stroke-linecap="round" marker-end="url(#m)"/>`;
+  });
+  svg.innerHTML=h;
+}
+function show(i){
+  cur=Math.max(0,Math.min(S.length-1,i));const s=S[cur];
+  document.querySelectorAll('.on').forEach(e=>e.classList.remove('on'));
+  s.on.forEach(id=>$(id).classList.add('on'));
+  for(const[k,v]of Object.entries(s.st)){const e=$('v-'+k);if(e){e.textContent=v;e.classList.toggle('new',/26400|qeyd|✓/.test(v))}}
+  $('st-title').textContent=s.t;
+  const sq=s.sql||'';$('st-sql').textContent=sq;$('st-sql').hidden=!sq;
+  $('st-text').innerHTML=s.x;
+  document.querySelectorAll('#dots button').forEach((d,j)=>d.setAttribute('aria-current',j===cur));
+  $('prev').disabled=cur===0;$('next').disabled=cur===S.length-1;
+  arrows();
+}
+$('prev').onclick=()=>show(cur-1);$('next').onclick=()=>show(cur+1);
+$('dots').onclick=e=>{const b=e.target.closest('button');if(b)show(+b.dataset.i)};
+addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key===' '){e.preventDefault();show(cur+1)}if(e.key==='ArrowLeft')show(cur-1)});
+const ro=new ResizeObserver(arrows);ro.observe(stage);
+show(0);
+}
+</script>
+</body>
+</html>
