@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Oracle Startup Modları — İnteraktiv Dərslik</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    background: #f4f5f7;
+    color: #22272e;
+    font-size: 14px;
+    line-height: 1.55;
+    padding: 20px;
+  }
+  .wrap { max-width: 1060px; margin: 0 auto; }
+
+  header {
+    background: #c62828;
+    color: #fff;
+    padding: 14px 20px;
+    border-radius: 6px;
+    margin-bottom: 18px;
+  }
+  header h1 { font-size: 22px; font-weight: 700; letter-spacing: .3px; }
+  header p { font-size: 13px; opacity: .92; margin-top: 3px; }
+
+  .intro {
+    background: #fff;
+    border: 1px solid #e1e4e8;
+    border-left: 4px solid #c62828;
+    border-radius: 6px;
+    padding: 12px 16px;
+    margin-bottom: 20px;
+  }
+  .intro b { color: #c62828; }
+
+  .section-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: #c62828;
+    margin: 24px 0 10px;
+    padding-bottom: 4px;
+    border-bottom: 2px solid #efc2c2;
+  }
+
+  /* --- Pilləli diaqram --- */
+  .stairs {
+    display: flex;
+    align-items: flex-end;
+    gap: 0;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+  }
+  .stage-btn {
+    flex: 1;
+    min-width: 150px;
+    cursor: pointer;
+    border: none;
+    text-align: left;
+    color: #fff;
+    padding: 14px 16px;
+    font-family: inherit;
+    transition: transform .12s ease, filter .12s ease;
+    position: relative;
+  }
+  .stage-btn:hover { filter: brightness(1.08); }
+  .stage-btn.active { transform: translateY(-4px); box-shadow: 0 6px 14px rgba(0,0,0,.18); }
+  .stage-btn .lbl { font-size: 17px; font-weight: 700; letter-spacing: .5px; }
+  .stage-btn .sub { font-size: 11px; opacity: .9; margin-top: 2px; }
+  .stage-btn .num { font-size: 11px; opacity: .8; }
+
+  .s-nomount { background: #6d4c41; height: 92px; border-radius: 6px 0 0 6px; }
+  .s-mount   { background: #a05a2c; height: 120px; }
+  .s-open    { background: #2e7d32; height: 150px; border-radius: 0 6px 6px 0; }
+
+  .flow-note {
+    text-align: center;
+    font-size: 12px;
+    color: #555;
+    margin: 4px 0 14px;
+  }
+  .flow-note span { background:#fff; border:1px solid #e1e4e8; padding:2px 8px; border-radius:12px; }
+
+  /* --- Detal panel --- */
+  .panel {
+    background: #fff;
+    border: 1px solid #e1e4e8;
+    border-radius: 6px;
+    padding: 0;
+    overflow: hidden;
+    display: none;
+  }
+  .panel.show { display: block; }
+  .panel-head {
+    padding: 10px 16px;
+    color: #fff;
+    font-weight: 700;
+    font-size: 15px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .panel-head .cmd {
+    font-family: Menlo, Consolas, monospace;
+    font-size: 12px;
+    background: rgba(255,255,255,.2);
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-weight: 600;
+  }
+  .panel-body { padding: 14px 18px; }
+
+  .includes {
+    background: #eef6ee;
+    border: 1px dashed #8cba8e;
+    border-radius: 5px;
+    padding: 8px 12px;
+    font-size: 13px;
+    margin-bottom: 12px;
+    color: #2e5a30;
+  }
+  .includes b { color: #1b5e20; }
+
+  ul.feat { list-style: none; }
+  ul.feat li {
+    padding: 4px 0 4px 22px;
+    position: relative;
+    border-bottom: 1px solid #f0f0f0;
+  }
+  ul.feat li:before {
+    content: "▸";
+    position: absolute; left: 4px; top: 4px;
+    color: #c62828;
+  }
+  ul.feat li.new:before { content: "★"; color: #2e7d32; }
+  ul.feat li.new { background:#f3faf3; }
+  .tag {
+    display:inline-block; font-size:10px; font-weight:700;
+    padding:1px 6px; border-radius:10px; margin-left:6px; vertical-align:middle;
+  }
+  .tag-new { background:#2e7d32; color:#fff; }
+  .tag-old { background:#ddd; color:#555; }
+
+  .verdict { margin-top: 10px; display:flex; gap:10px; flex-wrap:wrap; }
+  .chip { font-size:12px; padding:5px 10px; border-radius:5px; font-weight:600; }
+  .chip.bad  { background:#fdecea; color:#c62828; border:1px solid #f5c6cb; }
+  .chip.good { background:#e8f5e9; color:#2e7d32; border:1px solid #bfe0c2; }
+  .chip.info { background:#e7f0fb; color:#1565c0; border:1px solid #c4dbf3; }
+
+  /* --- Əlavə modlar --- */
+  .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:12px; }
+  .card {
+    background:#fff; border:1px solid #e1e4e8; border-radius:6px; padding:0; overflow:hidden;
+  }
+  .card h3 { font-size:14px; padding:9px 14px; color:#fff; }
+  .card .c-body { padding:12px 14px; font-size:13px; }
+  .card code { font-family:Menlo,Consolas,monospace; background:#f0f2f4; padding:1px 6px; border-radius:3px; font-size:12px; }
+  .warn { color:#c62828; font-weight:600; margin-top:6px; display:block; }
+
+  /* --- Sorğu bloku --- */
+  .query {
+    background:#1e1e1e; color:#d4d4d4; border-radius:6px; padding:14px 16px;
+    font-family:Menlo,Consolas,monospace; font-size:13px; margin-top:8px;
+  }
+  .query .kw { color:#569cd6; }
+  .query .fn { color:#dcdcaa; }
+  .query .comment { color:#6a9955; }
+  .q-label { font-size:13px; font-weight:600; margin:18px 0 0; }
+
+  footer { text-align:center; color:#8a8a8a; font-size:11px; margin-top:26px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>Oracle Database — Startup Modları</h1>
+    <p>Mərhələlərin üstünə kliklə. Hər üst mərhələ alt mərhələni tam öz içinə alır.</p>
+  </header>
+
+  <div class="intro">
+    Oracle database bir anda açılmır — <b>3 mərhələdən</b> keçir: NOMOUNT → MOUNT → OPEN.
+    Ən vacib fikir budur: <b>yuxarı mərhələ aşağıdakının hər şeyini saxlayır və üstünə yenisini əlavə edir</b>.
+    Yəni MOUNT = NOMOUNT + yeni addımlar, OPEN = MOUNT + yeni addımlar.
+  </div>
+
+  <!-- PİLLƏLİ DİAQRAM -->
+  <div class="section-title">Əsas mərhələlər (düymələrə kliklə)</div>
+  <div class="stairs">
+    <button class="stage-btn s-nomount" onclick="show('nomount', this)">
+      <div class="num">1-ci pillə</div>
+      <div class="lbl">NOMOUNT</div>
+      <div class="sub">Instance qalxır</div>
+    </button>
+    <button class="stage-btn s-mount" onclick="show('mount', this)">
+      <div class="num">2-ci pillə</div>
+      <div class="lbl">MOUNT</div>
+      <div class="sub">Baza tanınır</div>
+    </button>
+    <button class="stage-btn s-open" onclick="show('open', this)">
+      <div class="num">3-cü pillə</div>
+      <div class="lbl">OPEN</div>
+      <div class="sub">Tam istifadəyə hazır</div>
+    </button>
+  </div>
+  <div class="flow-note"><span>STARTUP əmri birbaşa OPEN-ə qədər aparır · ALTER DATABASE ilə pillə-pillə də keçmək olar</span></div>
+
+  <!-- NOMOUNT -->
+  <div class="panel" id="p-nomount">
+    <div class="panel-head" style="background:#6d4c41;">
+      <span>NOMOUNT — Instance başladılır</span>
+      <span class="cmd">STARTUP NOMOUNT</span>
+    </div>
+    <div class="panel-body">
+      <div class="includes">Bu birinci pillədir. Burada baza faylları <b>hələ açılmır</b> — yalnız yaddaş və proseslər qalxır.</div>
+      <ul class="feat">
+        <li class="new">Instance start edilir <span class="tag tag-new">YENİ</span></li>
+        <li class="new">Parametr faylları (pfile, spfile) oxunur</li>
+        <li class="new">Background prosesləri (arxa fon) başladılır</li>
+        <li class="new">SGA yaddaşı ayrılır (memory tahsis edilir)</li>
+        <li class="new">Alert log və trace faylları açılır</li>
+        <li class="new">Archive fayllarının yeri yoxlanılır — yerində yoxdursa xəta verir</li>
+      </ul>
+      <div class="verdict">
+        <span class="chip info">İstifadə: recovery (bərpa) işləri üçün</span>
+        <span class="chip bad">İstifadəçilər hələ connect ola bilmir</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- MOUNT -->
+  <div class="panel" id="p-mount">
+    <div class="panel-head" style="background:#a05a2c;">
+      <span>MOUNT — Baza tanınır</span>
+      <span class="cmd">STARTUP MOUNT</span>
+    </div>
+    <div class="panel-body">
+      <div class="includes"><b>MOUNT = NOMOUNT-un hamısı + aşağıdakılar.</b> Yəni yaddaş və proseslər onsuz da qalxıb, indi üstünə control file əlavə olunur.</div>
+      <ul class="feat">
+        <li>NOMOUNT mərhələsinin bütün addımları <span class="tag tag-old">artıq var</span></li>
+        <li class="new">Control File oxunur <span class="tag tag-new">YENİ</span></li>
+        <li class="new">DBA istifadəçi sabit sistem cədvəllərini və view-ləri sorğulaya bilir</li>
+      </ul>
+      <div class="verdict">
+        <span class="chip info">İstifadə: database recovery, data file əlavə etmək, rename kimi BAXIM-ONARIM işləri</span>
+        <span class="chip bad">İstifadəçilər hələ də connect ola bilmir</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- OPEN -->
+  <div class="panel" id="p-open">
+    <div class="panel-head" style="background:#2e7d32;">
+      <span>OPEN — Tam açıq</span>
+      <span class="cmd">STARTUP</span>
+    </div>
+    <div class="panel-body">
+      <div class="includes"><b>OPEN = MOUNT-un hamısı + aşağıdakı.</b> Bütün alt mərhələlər tamamlanıb, indi baza tam işə düşür.</div>
+      <ul class="feat">
+        <li>NOMOUNT və MOUNT-un bütün addımları <span class="tag tag-old">artıq var</span></li>
+        <li class="new">Data faylları və redo log faylları açılır, baza normal istifadəyə hazır olur <span class="tag tag-new">YENİ</span></li>
+      </ul>
+      <div class="verdict">
+        <span class="chip good">İstifadəçilər artıq connect ola bilir</span>
+        <span class="chip good">Gündəlik normal iş rejimi budur</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ƏLAVƏ MODLAR -->
+  <div class="section-title">Əlavə startup modları (xüsusi hallar üçün)</div>
+  <div class="cards">
+    <div class="card">
+      <h3 style="background:#6d4c41;">RESTRICT</h3>
+      <div class="c-body">
+        <code>STARTUP RESTRICT</code>
+        <p style="margin-top:6px;">Baza açılır, amma yalnız xüsusi icazəsi (RESTRICTED SESSION) olan istifadəçilər girə bilir. Adi istifadəçilər bağlanır — baxım vaxtı rahat işləmək üçündür.</p>
+      </div>
+    </div>
+    <div class="card">
+      <h3 style="background:#a05a2c;">MIGRATE / UPGRADE</h3>
+      <div class="c-body">
+        <code>STARTUP UPGRADE</code>
+        <p style="margin-top:6px;">Baza yeniləmələrində (patch — yama) işlədilir. Versiya qaldıranda baza bu modda açılır.</p>
+      </div>
+    </div>
+    <div class="card">
+      <h3 style="background:#c62828;">FORCE</h3>
+      <div class="c-body">
+        <code>STARTUP FORCE</code>
+        <p style="margin-top:6px;">DEBUG və ya baza normal açılmayanda zorla açmaq üçündür (əvvəl abort edib sonra açır).</p>
+        <span class="warn">Çox məcbur qalmadıqca bu mod işlədilməməlidir.</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- SORĞULAR -->
+  <div class="section-title">Baza hansı moddadır? — necə yoxlayırıq</div>
+  <p class="q-label">1) Instance-ın statusunu göstərir (STARTED / MOUNTED / OPEN):</p>
+  <div class="query"><span class="kw">select</span> instance_name, status <span class="kw">from</span> <span class="fn">v$instance</span>;</div>
+  <p class="q-label">2) Bazanın açılış rejimini göstərir (MOUNTED / READ WRITE və s.):</p>
+  <div class="query"><span class="kw">select</span> name, open_mode <span class="kw">from</span> <span class="fn">v$database</span>;</div>
+
+  <footer>Oracle Database — Startup Modları · interaktiv dərslik</footer>
+
+</div>
+
+<script>
+  function show(id, btn){
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('show'));
+    document.querySelectorAll('.stage-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('p-' + id).classList.add('show');
+    btn.classList.add('active');
+    document.getElementById('p-' + id).scrollIntoView({behavior:'smooth', block:'nearest'});
+  }
+  // İlk açılışda NOMOUNT göstərilsin
+  window.addEventListener('DOMContentLoaded', () => {
+    document.getElementById('p-nomount').classList.add('show');
+    document.querySelector('.s-nomount').classList.add('active');
+  });
+</script>
+</body>
+</html>
