@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>V$PARAMETER sütunları — sadə izah</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    background: #f4f5f7;
+    color: #22272e;
+    font-size: 13px;
+    line-height: 1.5;
+    padding: 20px;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; }
+
+  header {
+    background: #c62828;
+    color: #fff;
+    padding: 12px 18px;
+    border-radius: 6px;
+    margin-bottom: 14px;
+  }
+  header h1 { font-size: 20px; font-weight: 700; letter-spacing: .3px; }
+  header p { font-size: 12.5px; opacity: .92; margin-top: 2px; }
+
+  .intro {
+    background: #fff;
+    border: 1px solid #e1e4e8;
+    border-left: 4px solid #c62828;
+    border-radius: 6px;
+    padding: 10px 14px;
+    margin-bottom: 14px;
+  }
+  .intro b { color: #c62828; }
+  .intro code, td code, .note code {
+    font-family: "SF Mono", Consolas, Menlo, monospace;
+    font-size: 12px;
+    background: #f1f3f5;
+    padding: 0 4px;
+    border-radius: 3px;
+  }
+
+  table {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+    background: #fff;
+    border: 1px solid #d9dde3;
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  thead th {
+    background: #b23c17;
+    color: #fff;
+    text-align: left;
+    font-size: 12.5px;
+    font-weight: 700;
+    padding: 8px 10px;
+    letter-spacing: .3px;
+  }
+  td {
+    padding: 7px 10px;
+    border-top: 1px solid #ebedf0;
+    vertical-align: top;
+  }
+  tbody tr:nth-child(even) td { background: #fbf7f6; }
+  td.col {
+    font-family: "SF Mono", Consolas, Menlo, monospace;
+    font-weight: 700;
+    color: #8e1b1b;
+    white-space: nowrap;
+    width: 168px;
+  }
+  td.type {
+    font-family: "SF Mono", Consolas, Menlo, monospace;
+    color: #555;
+    white-space: nowrap;
+    width: 118px;
+    font-size: 12px;
+  }
+  td.ex { color: #3a4a5c; width: 34%; }
+  td.ex::before { content: "Nümunə: "; font-weight: 700; color: #2e7d32; }
+
+  .sub { width: 100%; border: none; border-collapse: collapse; }
+  .sub td { border-top: 1px dashed #e0e3e7; padding: 4px 0; background: transparent !important; }
+  .sub tr:first-child td { border-top: none; padding-top: 0; }
+  .sub td.k {
+    width: 96px;
+    font-family: "SF Mono", Consolas, Menlo, monospace;
+    font-weight: 700;
+    font-size: 12px;
+    padding-right: 8px;
+  }
+  .k.imm { color: #2e7d32; }
+  .k.def { color: #a05a2c; }
+  .k.fal { color: #c62828; }
+  .k.neu { color: #445; }
+
+  .fix {
+    display: inline-block;
+    margin-top: 4px;
+    background: #fff4e5;
+    border: 1px solid #f0c27a;
+    color: #7a4b00;
+    font-size: 11.5px;
+    padding: 1px 6px;
+    border-radius: 3px;
+  }
+
+  .section-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: #c62828;
+    margin: 18px 0 8px;
+    padding-bottom: 3px;
+    border-bottom: 2px solid #efc2c2;
+  }
+  .scope-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+  .scope-card {
+    background: #fff;
+    border: 1px solid #e1e4e8;
+    border-radius: 6px;
+    padding: 9px 12px;
+  }
+  .scope-card h3 {
+    font-family: "SF Mono", Consolas, Menlo, monospace;
+    font-size: 13px;
+    margin-bottom: 4px;
+  }
+  .scope-card.m h3 { color: #1565c0; }
+  .scope-card.s h3 { color: #a05a2c; }
+  .scope-card.b h3 { color: #2e7d32; }
+  .scope-card p { font-size: 12.5px; }
+  .scope-card .when { margin-top: 5px; font-size: 12px; color: #555; }
+
+  .note {
+    background: #fff;
+    border: 1px solid #e1e4e8;
+    border-left: 4px solid #a05a2c;
+    border-radius: 6px;
+    padding: 9px 14px;
+    margin-top: 10px;
+    font-size: 12.5px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>V$PARAMETER sütunları</h1>
+    <p>Hər sütun nəyi göstərir və gündəlik həyatdan sadə nümunə</p>
+  </header>
+
+  <div class="intro">
+    <b>V$PARAMETER</b> bizim sessiyamızda hal-hazırda qüvvədə olan başlanğıc parametrlərini göstərir.
+    Hər parametr üçün bir sətir var, sütunlar isə o parametr haqqında məlumat verir: adı, dəyəri, dəyişdirilə bilib-bilməməsi və necə dəyişdirildiyi.
+    Bütün parametrləri bir <b>idarəetmə panelinin düymələri</b> kimi təsəvvür edin, sütunlar isə hər düymənin üstündəki etiketdir.
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th style="width:170px">Sütun</th>
+        <th style="width:112px">Tip</th>
+        <th>Nə göstərir</th>
+        <th style="width:36%">Gündəlik həyatdan</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="col">NUM</td>
+        <td class="type">NUMBER</td>
+        <td>Parametrin sıra nömrəsi.</td>
+        <td class="ex">Kitabxanada hər kitabın inventar nömrəsi.</td>
+      </tr>
+      <tr>
+        <td class="col">NAME</td>
+        <td class="type">VARCHAR2(80)</td>
+        <td>Parametrin adı, məsələn <code>processes</code>, <code>db_name</code>.</td>
+        <td class="ex">Kitabın adı.</td>
+      </tr>
+      <tr>
+        <td class="col">TYPE</td>
+        <td class="type">NUMBER</td>
+        <td>
+          Parametrin növü:<br>
+          1 = Boolean (TRUE/FALSE), 2 = String (mətn), 3 = Integer (tam ədəd),
+          4 = Parameter file, 5 = Reserved (ayrılmış), 6 = Big integer (böyük ədəd).
+        </td>
+        <td class="ex">Boolean işığın açarıdır, ya yanır, ya sönür. String ünvan yazısıdır. Integer avtobusdakı oturacaq sayıdır. Big integer isə baytla ölçülən yaddaş həcmidir.</td>
+      </tr>
+      <tr>
+        <td class="col">VALUE</td>
+        <td class="type">VARCHAR2(4000)</td>
+        <td>Parametrin bizim sessiyadakı dəyəri. Sessiyada dəyişdirilməyibsə, bütün instance üçün olan dəyəri göstərir.</td>
+        <td class="ex">Dərs hamı üçün 45 dəqiqədir, amma müəllim bir şagirdə əlavə 10 dəqiqə verib. O şagird üçün VALUE 55-dir.</td>
+      </tr>
+      <tr>
+        <td class="col">DISPLAY_VALUE</td>
+        <td class="type">VARCHAR2(4000)</td>
+        <td>Eyni dəyərin insan üçün rahat oxunan forması. VALUE-da <code>262144</code> olanda burada <code>256K</code> görünür.</td>
+        <td class="ex">"1500 qram" əvəzinə "1,5 kq" yazmaq.</td>
+      </tr>
+      <tr>
+        <td class="col">DEFAULT_VALUE</td>
+        <td class="type">VARCHAR2(255)</td>
+        <td>Heç kim dəyər verməsə, parametrin alacağı standart dəyər. (12.2 və sonrakı versiyalarda var.)</td>
+        <td class="ex">Telefon zavoddan çıxanda gələn ilkin ayar.</td>
+      </tr>
+      <tr>
+        <td class="col">ISDEFAULT</td>
+        <td class="type">VARCHAR2(9)</td>
+        <td><b>TRUE</b> = parametr standart dəyərdədir, heç bir faylda yazılmayıb.<br><b>FALSE</b> = dəyər parametr faylında (PFILE və ya SPFILE) ayrıca yazılıb.</td>
+        <td class="ex">Zəng melodiyasına heç toxunmamısan (TRUE), yoxsa özün seçib qoymusan (FALSE).</td>
+      </tr>
+      <tr>
+        <td class="col">ISSES_MODIFIABLE</td>
+        <td class="type">VARCHAR2(5)</td>
+        <td><b>TRUE</b> = <code>ALTER SESSION</code> ilə yalnız öz sessiyamızda dəyişə bilərik.<br><b>FALSE</b> = sessiya səviyyəsində dəyişmək olmaz.</td>
+        <td class="ex">Oteldə öz otağının kondisionerini tənzimləyirsən, digər otaqlara təsir etmir.</td>
+      </tr>
+      <tr>
+        <td class="col">ISSYS_MODIFIABLE</td>
+        <td class="type">VARCHAR2(9)</td>
+        <td colspan="2">
+          <code>ALTER SYSTEM</code> ilə bütün instance üçün dəyişmək olarmı və dəyişiklik nə vaxt qüvvəyə minir:
+          <table class="sub">
+            <tr>
+              <td class="k imm">IMMEDIATE</td>
+              <td><b>Dinamik.</b> Dəyişən kimi dərhal hamıda işləyir. <code>SCOPE = MEMORY | SPFILE | BOTH</code> yazmaq olar.<br>
+                <span style="color:#3a4a5c"><b style="color:#2e7d32">Nümunə:</b> Binanın ümumi işıq açarını basdın, bütün otaqlarda dərhal işıq yandı.</span></td>
+            </tr>
+            <tr>
+              <td class="k def">DEFERRED</td>
+              <td><b>Dinamik, amma gecikməli.</b> Dəyişiklik yalnız bundan sonra qoşulan yeni sessiyalara təsir edir. Əmrin sonuna <code>DEFERRED</code> sözü yazılmalıdır: <code>ALTER SYSTEM SET ... DEFERRED</code>.<br>
+                <span style="color:#3a4a5c"><b style="color:#2e7d32">Nümunə:</b> Yeni iş qaydası çıxdı, amma yalnız sabahdan işə gələnlərə aiddir. Hazırda içəridə olanlar köhnə qayda ilə işləyir.</span></td>
+            </tr>
+            <tr>
+              <td class="k fal">FALSE</td>
+              <td><b>Statik.</b> İşləyən instance-da dəyişmək olmaz. Yalnız <code>SCOPE=SPFILE</code> ilə fayla yazılır və bazanı yenidən başladandan sonra qüvvəyə minir. <code>MEMORY</code> və ya <code>BOTH</code> yazsaq, <code>ORA-02095</code> xətası alırıq.<br>
+                <span style="color:#3a4a5c"><b style="color:#2e7d32">Nümunə:</b> Avtobusa əlavə oturacaq qoymaq istəyirsən. Avtobus yolda gedərkən bu olmaz, onu dayandırıb qaraja aparmaq lazımdır.</span></td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+      <tr>
+        <td class="col">ISPDB_MODIFIABLE</td>
+        <td class="type">VARCHAR2(5)</td>
+        <td><b>TRUE</b> = parametri PDB-nin (bağlı verilənlər bazasının) içində ayrıca dəyişmək olar.<br><b>FALSE</b> = olmaz, yalnız ümumi səviyyədə dəyişir.</td>
+        <td class="ex">Çoxmərtəbəli binada mənzil sahibi öz mənzilinin boyasını seçə bilir (TRUE), amma binanın liftini dəyişə bilmir (FALSE).</td>
+      </tr>
+      <tr>
+        <td class="col">ISINSTANCE_MODIFIABLE</td>
+        <td class="type">VARCHAR2(5)</td>
+        <td><b>TRUE</b> = RAC-də (bir bazada bir neçə instance) hər instance üçün fərqli dəyər ola bilər.<br><b>FALSE</b> = bütün instance-larda eyni dəyər olmalıdır.<br>ISSYS_MODIFIABLE = FALSE olanda bu sütun da həmişə FALSE olur.</td>
+        <td class="ex">Bir şirkətin filialları: iş saatı hər filialda fərqli ola bilər (TRUE), amma qiymətlər hamısında eyni olmalıdır (FALSE).</td>
+      </tr>
+      <tr>
+        <td class="col">ISMODIFIED</td>
+        <td class="type">VARCHAR2(10)</td>
+        <td colspan="2">
+          Instance açılandan sonra parametr dəyişdirilibmi:
+          <table class="sub">
+            <tr>
+              <td class="k neu">FALSE</td>
+              <td>Dəyişdirilməyib. <span style="color:#3a4a5c"><b style="color:#2e7d32">Nümunə:</b> Səhər qurulan ayar axşama qədər olduğu kimi qalıb.</span></td>
+            </tr>
+            <tr>
+              <td class="k neu">MODIFIED</td>
+              <td><code>ALTER SESSION</code> ilə dəyişdirilib. <span style="color:#3a4a5c"><b style="color:#2e7d32">Nümunə:</b> Bir işçi yalnız öz masasının lampasını dəyişib.</span></td>
+            </tr>
+            <tr>
+              <td class="k neu">SYSTEM_MOD</td>
+              <td><code>ALTER SYSTEM</code> ilə dəyişdirilib, bu, qoşulu olan bütün sessiyalara təsir edir. <span style="color:#3a4a5c"><b style="color:#2e7d32">Nümunə:</b> Ofisin bütün işıqları mərkəzdən dəyişdirilib.</span></td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+      <tr>
+        <td class="col">ISADJUSTED</td>
+        <td class="type">VARCHAR2(5)</td>
+        <td>Oracle bizim verdiyimiz dəyəri daha uyğun dəyərə düzəldibmi. Məsələn, parametr sadə ədəd tələb edir, biz sadə olmayan ədəd yazmışıq və Oracle onu ən yaxın sadə ədədə çevirib.</td>
+        <td class="ex">Restoranda 7 nəfərlik masa istədin, 7 nəfərlik masa yoxdur deyə sənə 8 nəfərlik verdilər.</td>
+      </tr>
+      <tr>
+        <td class="col">ISDEPRECATED</td>
+        <td class="type">VARCHAR2(5)</td>
+        <td><b>TRUE</b> = parametr köhnəlib (deprecated), hələ işləyir, amma Oracle artıq onu tövsiyə etmir.<br><b>FALSE</b> = köhnəlməyib, normal istifadə olunur.
+          <br><span class="fix">Diqqət: TRUE "köhnəlib" deməkdir, FALSE isə "köhnəlməyib". Tərsinə yazılmış izahlara rast gələ bilərsiniz.</span></td>
+        <td class="ex">Köhnə model telefon hələ işləyir, amma istehsalçı artıq onu satmır və yeniləmə buraxmır.</td>
+      </tr>
+      <tr>
+        <td class="col">ISBASIC</td>
+        <td class="type">VARCHAR2(5)</td>
+        <td><b>TRUE</b> = əsas parametrdir, hər DBA onu bilməlidir.<br><b>FALSE</b> = əsas parametr deyil.</td>
+        <td class="ex">Maşında sükan və əyləc hər sürücü üçün əsasdır (TRUE). Radionun ekvalayzer ayarı isə əsas deyil (FALSE).</td>
+      </tr>
+      <tr>
+        <td class="col">DESCRIPTION</td>
+        <td class="type">VARCHAR2(255)</td>
+        <td>Parametrin qısa izahı.</td>
+        <td class="ex">Dərmanın qutusundakı qısa təlimat.</td>
+      </tr>
+      <tr>
+        <td class="col">UPDATE_COMMENT</td>
+        <td class="type">VARCHAR2(255)</td>
+        <td>Sonuncu dəyişikliyə yazılmış şərh. <code>ALTER SYSTEM SET ... COMMENT='...'</code> ilə yazılır.</td>
+        <td class="ex">Jurnalda "niyə dəyişdim" qeydi: "Yeni istifadəçilər gəldiyi üçün artırıldı".</td>
+      </tr>
+      <tr>
+        <td class="col">HASH</td>
+        <td class="type">NUMBER</td>
+        <td>Parametr adından hesablanan hash dəyəri. Oracle-un daxili istifadəsi üçündür.</td>
+        <td class="ex">İnsanın barmaq izi kimi, adı qısa bir ədədlə tanıtmaq.</td>
+      </tr>
+      <tr>
+        <td class="col">CON_ID</td>
+        <td class="type">NUMBER</td>
+        <td>Məlumatın hansı konteynerə aid olduğu.<br><b>0</b> = bütün CDB-yə aid və ya konteyner olmayan (non-CDB) baza.<br><b>1</b> = CDB-nin root hissəsi. Digər ədədlər konkret PDB-ni göstərir.</td>
+        <td class="ex">Binada mənzil nömrəsi: 0 bütün binaya aid elan, 1 idarə otağı, qalanları ayrı mənzillər.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="section-title">SCOPE: dəyişikliyi hara yazırıq?</div>
+  <div class="scope-grid">
+    <div class="scope-card m">
+      <h3>SCOPE=MEMORY</h3>
+      <p>Dəyişiklik yalnız yaddaşda olur və dərhal işləyir. Baza bağlanıb açılanda köhnə dəyər geri qayıdır.</p>
+      <p class="when">Nə vaxt: bir şeyi müvəqqəti sınamaq istəyəndə. Baza PFILE ilə açılıbsa, yeganə seçim budur.</p>
+    </div>
+    <div class="scope-card s">
+      <h3>SCOPE=SPFILE</h3>
+      <p>Dəyişiklik yalnız SPFILE-a yazılır. İndi heç nə dəyişmir, baza yenidən açılanda qüvvəyə minir.</p>
+      <p class="when">Nə vaxt: statik parametri (ISSYS_MODIFIABLE = FALSE) dəyişəndə. Məsələn <code>processes</code>.</p>
+    </div>
+    <div class="scope-card b">
+      <h3>SCOPE=BOTH</h3>
+      <p>Həm yaddaşda dərhal dəyişir, həm də SPFILE-a yazılır, yəni yenidən açılandan sonra da qalır.</p>
+      <p class="when">Nə vaxt: dinamik parametri birdəfəlik dəyişəndə. Baza SPFILE ilə açılıbsa və SCOPE yazılmayıbsa, standart budur.</p>
+    </div>
+  </div>
+
+  <div class="note">
+    <b>Qısa qayda:</b> əvvəlcə <code>select name, issys_modifiable from v$parameter where name = '...';</code> ilə parametrin növünə baxırıq.
+    <b>IMMEDIATE</b> çıxsa, <code>SCOPE=BOTH</code> yazırıq.
+    <b>DEFERRED</b> çıxsa, əmrin sonuna <code>DEFERRED</code> əlavə edirik.
+    <b>FALSE</b> çıxsa, yalnız <code>SCOPE=SPFILE</code> yazırıq və bazanı yenidən başladırıq.
+  </div>
+
+</div>
+</body>
+</html>
